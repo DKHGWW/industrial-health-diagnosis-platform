@@ -1,0 +1,12 @@
+{
+  "name": "industrial-health-diagnosis-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "工业互联网远程设备状态检测与健康诊断系统演示网页",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

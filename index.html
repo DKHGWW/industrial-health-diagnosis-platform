@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工业互联网远程设备状态检测与健康诊断系统</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+            <path d="M20 3 L35 11 L35 29 L20 37 L5 29 L5 11 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 3 L20 20 L35 29 M20 20 L5 29 M20 20 L20 37" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/>
+            <circle cx="20" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M20 16.5 L20 20 L22.5 21.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>工业互联网远程设备状态检测与健康诊断系统</h1>
+          <p>Remote Equipment Condition Monitoring &amp; Health Diagnosis Platform</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <span class="status-pill"><i class="dot ok"></i>系统运行正常</span>
+        <span class="arch-tag">云 — 边 — 端 三层架构</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="kpi-mini"><label>接入设备</label><b id="topDevices">—</b></div>
+        <div class="kpi-mini"><label>平均健康指数</label><b id="topHI">—</b></div>
+        <div class="kpi-mini"><label>诊断准确率</label><b id="topAcc">—</b></div>
+        <div class="clock"><b id="clockTime">--:--:--</b><span id="clockDate">----/--/--</span></div>
+      </div>
+    </header>
+
+    <!-- 顶部横向导航 -->
+    <div class="topnav-bar">
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="overview">
+          <span class="ico">◧</span><span>总览驾驶舱</span>
+        </button>
+        <button class="nav-item" data-view="monitor">
+          <span class="ico">◉</span><span>远程状态检测</span>
+        </button>
+        <button class="nav-item" data-view="diagnosis">
+          <span class="ico">✚</span><span>健康诊断中心</span>
+        </button>
+        <button class="nav-item" data-view="alarm">
+          <span class="ico">⚠</span><span>告警与预测维护</span>
+          <em class="badge" id="navAlarmCount">0</em>
+        </button>
+        <span class="nav-divider"></span>
+        <button class="nav-item" data-view="iot">
+          <span class="ico">⌁</span><span>工业互联网接入</span>
+        </button>
+        <button class="nav-item" data-view="schedule">
+          <span class="ico">⤨</span><span>资源调度</span>
+        </button>
+        <button class="nav-item" data-view="offload">
+          <span class="ico">⇄</span><span>任务卸载</span>
+        </button>
+        <button class="nav-item" data-view="energy">
+          <span class="ico">ϟ</span><span>能耗感知</span>
+        </button>
+        <button class="nav-item" data-view="cluster">
+          <span class="ico">⊞</span><span>多节点协调</span>
+        </button>
+        <span class="nav-divider"></span>
+        <button class="nav-item" data-view="integration">
+          <span class="ico">⇅</span><span>接口与集成</span>
+        </button>
+      </nav>
+      <div class="topnav-status">
+        <span class="foot-line"><span class="dot ok"></span> WebSocket 实时链路</span>
+        <span class="foot-line"><span class="dot ok"></span> 边缘集群在线</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- 主内容区 -->
+      <main class="main" id="main">
+        <!-- 总览驾驶舱 -->
+        <section class="view active" id="view-overview">
+          <div class="view-head">
+            <div>
+              <h2>总览驾驶舱</h2>
+              <p>设备健康 · 状态检测 · 诊断任务 · 能耗 全域统一可视</p>
+            </div>
+            <div class="head-actions">
+              <span class="chip"><i class="dot ok"></i>数据实时刷新</span>
+              <button class="btn" id="btnRefresh">刷新数据</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="overviewKpis"></div>
+
+          <div class="grid-2">
+            <div class="card span-2">
+              <div class="card-head"><h3>工厂健康态势</h3><span class="card-tag">数字孪生底座 · 状态热力联动</span></div>
+              <div class="scene-wrap">
+                <canvas id="sceneOverview" class="scene-canvas"></canvas>
+                <div class="scene-legend" id="sceneLegend"></div>
+                <div class="scene-hint">点击设备查看健康详情 · 拖拽旋转视角</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-head"><h3>平均健康指数趋势</h3><span class="card-tag">近 40 采样</span></div>
+              <canvas class="chart" id="chartHI" height="150"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>诊断任务分布</h3><span class="card-tag">规则 / 统计 / AI</span></div>
+              <canvas class="chart" id="chartDiagDist" height="150"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>能耗趋势</h3><span class="card-tag">kW</span></div>
+              <canvas class="chart" id="chartEnergy" height="150"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>最新告警</h3><span class="card-tag clickable" data-goto="alarm">查看全部 →</span></div>
+              <div class="alarm-list" id="overviewAlarms"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>设备健康度排名</h3><span class="card-tag">健康指数 HI</span></div>
+              <div class="health-rank" id="healthRank"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 远程状态检测 -->
+        <section class="view" id="view-monitor">
+          <div class="view-head">
+            <div><h2>远程状态检测</h2><p>多物理量在线监测 · 状态分级 · 波形回放与频谱分析</p></div>
+            <div class="head-actions">
+              <span class="chip"><i class="dot ok"></i>采集周期 ≤ 1 s</span>
+              <div class="seg" id="monitorMetric">
+                <button class="active" data-metric="vib">振动</button>
+                <button data-metric="temp">温度</button>
+                <button data-metric="current">电流</button>
+                <button data-metric="speed">转速</button>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-grid" id="monitorKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>测点实时态势</h3><span class="card-tag">三维模型 + 阈值热力图联动</span></div>
+              <div class="scene-wrap">
+                <canvas id="sceneMonitor" class="scene-canvas"></canvas>
+                <div class="scene-legend" id="monitorLegend"></div>
+                <div class="scene-hint">点击测点设备查看详情 · 拖拽旋转</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>实时波形</h3><span class="card-tag" id="waveTag">振动 · mm/s</span></div>
+              <canvas class="chart" id="chartWave" height="230"></canvas>
+              <div class="card-head" style="margin-top:14px"><h3>频谱分析 (FFT)</h3><span class="card-tag">时频域特征</span></div>
+              <canvas class="chart" id="chartSpectrum" height="150"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>设备状态分级与远程交互</h3><span class="card-tag">正常 / 注意 / 异常 / 严重</span></div>
+            <div class="table-wrap"><table class="table" id="monitorTable"></table></div>
+          </div>
+        </section>
+
+        <!-- 健康诊断中心 -->
+        <section class="view" id="view-diagnosis">
+          <div class="view-head">
+            <div><h2>健康诊断中心</h2><p>健康指数 HI · 剩余寿命 RUL · 根因分析 · 诊断报告</p></div>
+            <div class="head-actions">
+              <div class="seg" id="diagModelSeg">
+                <button class="active" data-model="all">综合诊断</button>
+                <button data-model="rule">规则</button>
+                <button data-model="ml">机器学习</button>
+                <button data-model="dl">深度学习</button>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-grid" id="diagnosisKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>设备健康指数</h3><span class="card-tag" id="hiDeviceTag">—</span></div>
+              <div class="gauge-wrap">
+                <canvas id="gaugeHI" class="gauge-canvas"></canvas>
+                <div class="gauge-info" id="gaugeInfo"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>剩余寿命预测 (RUL)</h3><span class="card-tag">劣化趋势 + 预测区间</span></div>
+              <canvas class="chart" id="chartRUL" height="250"></canvas>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>诊断模型库</h3><span class="card-tag">规则 / 统计 / ML / DL</span></div>
+              <div class="model-list" id="modelList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>根因分析</h3><span class="card-tag">告警关联测点 · 工况 · 历史故障</span></div>
+              <div class="rca-wrap" id="rcaWrap"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>诊断报告与人工复核闭环</h3><span class="card-tag" id="reportCountTag">—</span></div>
+            <div class="table-wrap"><table class="table" id="reportTable"></table></div>
+          </div>
+        </section>
+
+        <!-- 告警与预测维护 -->
+        <section class="view" id="view-alarm">
+          <div class="view-head">
+            <div><h2>告警与预测性维护</h2><p>多级阈值 + AI 异常检测 · 告警收敛 · 检修计划与运维闭环</p></div>
+            <div class="head-actions"><button class="btn" id="btnAckAll">全部确认</button></div>
+          </div>
+          <div class="kpi-grid" id="alarmKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>告警趋势</h3><span class="card-tag">近 24 小时</span></div>
+              <canvas class="chart" id="chartAlarmTrend" height="200"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>告警等级分布</h3><span class="card-tag">收敛与抑制</span></div>
+              <canvas class="chart" id="chartAlarmDist" height="200"></canvas>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>预测性维护计划</h3><span class="card-tag">检修计划 · 备件预警 · 维护窗口</span></div>
+              <div class="maint-list" id="maintList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>设备可靠性 KPI</h3><span class="card-tag">MTBF / MTTR / 故障率</span></div>
+              <div class="kpi-stat-grid" id="reliabilityKpis"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>实时告警列表</h3><span class="card-tag">点击行查看处置预案与工单联动</span></div>
+            <div class="alarm-table-wrap"><table class="table" id="alarmTable"></table></div>
+          </div>
+        </section>
+
+        <!-- 工业互联网接入 -->
+        <section class="view" id="view-iot">
+          <div class="view-head">
+            <div><h2>工业互联网接入与数据治理</h2><p>多协议自适应接入 · 设备即插即用 · 边缘预处理</p></div>
+          </div>
+          <div class="kpi-grid" id="iotKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>协议接入状态</h3><span class="card-tag">插件热加载</span></div>
+              <div class="proto-grid" id="protoGrid"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>边缘数据吞吐</h3><span class="card-tag">预处理后上传 · 压缩存储</span></div>
+              <canvas class="chart" id="chartThroughput" height="220"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>设备接入清单</h3><span class="card-tag" id="deviceCountTag">—</span></div>
+            <div class="table-wrap">
+              <table class="table" id="deviceTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 资源调度 -->
+        <section class="view" id="view-schedule">
+          <div class="view-head">
+            <div><h2>资源调度</h2><p>CPU / GPU / NPU / 存储 / 带宽统一池化，多维策略在线调整</p></div>
+            <div class="head-actions">
+              <div class="seg" id="strategySeg">
+                <button class="active" data-strategy="balance">负载均衡</button>
+                <button data-strategy="latency">最小时延</button>
+                <button data-strategy="energy">最低能耗</button>
+                <button data-strategy="qos">QoS 保障</button>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-grid" id="scheduleKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>资源池状态</h3><span class="card-tag" id="strategyTag">当前策略：负载均衡</span></div>
+              <div class="resource-pool" id="resourcePool"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>调度效果评估</h3><span class="card-tag">排队时延分布</span></div>
+              <canvas class="chart" id="chartSchedEval" height="220"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>调度事件日志</h3><span class="card-tag">弹性伸缩 · 抢占与回退</span></div>
+            <div class="log-list" id="scheduleLog"></div>
+          </div>
+        </section>
+
+        <!-- 任务卸载 -->
+        <section class="view" id="view-offload">
+          <div class="view-head">
+            <div><h2>任务卸载</h2><p>诊断任务分类 · 卸载决策引擎 · 部分卸载与任务迁移</p></div>
+            <div class="head-actions"><button class="btn primary" id="btnNewTask">+ 新建任务</button></div>
+          </div>
+          <div class="kpi-grid" id="offloadKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>诊断任务 DAG 与卸载路径</h3><span class="card-tag">本地 / 边缘 / 云端</span></div>
+              <div class="dag-wrap"><canvas id="dagCanvas"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>卸载决策看板</h3><span class="card-tag">决策时延 ≤ 50 ms</span></div>
+              <div class="decision-board" id="decisionBoard"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>运行任务列表</h3><span class="card-tag" id="taskCountTag">—</span></div>
+            <div class="table-wrap"><table class="table" id="taskTable"></table></div>
+          </div>
+        </section>
+
+        <!-- 能耗感知 -->
+        <section class="view" id="view-energy">
+          <div class="view-head">
+            <div><h2>能耗感知与优化</h2><p>三级能耗采集 · 能效关联诊断 · 热力图 · 节能联动</p></div>
+            <div class="head-actions"><span class="chip"><i class="dot ok"></i>节能联动已启用</span></div>
+          </div>
+          <div class="kpi-grid" id="energyKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>能耗热力图</h3><span class="card-tag">设备 / 节点 / 车间</span></div>
+              <div class="scene-wrap"><canvas id="sceneEnergy" class="scene-canvas"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>负荷预测与能耗峰值</h3><span class="card-tag">历史 + 生产计划</span></div>
+              <canvas class="chart" id="chartForecast" height="240"></canvas>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>能流图</h3><span class="card-tag">实时功率分布</span></div>
+              <div class="energy-flow" id="energyFlow"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>能效关联诊断与优化建议</h3><span class="card-tag">电流突增 · 休眠调度 · DVFS</span></div>
+              <div class="suggest-list" id="suggestList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 多节点协调 -->
+        <section class="view" id="view-cluster">
+          <div class="view-head">
+            <div><h2>多节点协调</h2><p>边缘集群 · 分布式协同诊断 · 负载均衡与故障转移</p></div>
+          </div>
+          <div class="kpi-grid" id="clusterKpis"></div>
+          <div class="grid-2">
+            <div class="card span-2">
+              <div class="card-head"><h3>边缘集群拓扑</h3><span class="card-tag">节点 / 任务流向 / 协同链路</span></div>
+              <div class="scene-wrap"><canvas id="sceneCluster" class="scene-canvas"></canvas></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>节点健康度</h3><span class="card-tag">心跳 + PTP/NTP 时序同步</span></div>
+              <div class="node-health" id="nodeHealth"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>协调事件</h3><span class="card-tag">主备切换 · 容错恢复 · 联合诊断</span></div>
+              <div class="log-list" id="clusterLog"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 接口与集成 -->
+        <section class="view" id="view-integration">
+          <div class="view-head">
+            <div><h2>接口与集成需求</h2><p>北向 / 南向接口 · 数据开放 · 算法模型在线更新</p></div>
+          </div>
+          <div class="integration-grid" id="integrationGrid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 设备详情弹窗 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">设备详情</h3><button class="modal-close" id="modalClose">×</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 全局提示 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
